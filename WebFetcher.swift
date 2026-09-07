@@ -21,9 +21,10 @@ final class WebFetcher: NSObject, WKNavigationDelegate {
                             configuration: config)
         super.init()
         webView.navigationDelegate = self
-        // 伪装成普通 Safari，降低被防火墙识别的可能
-        webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
-            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+        // 伪装成普通 Safari：用设备真实 UA（系统版本与真实环境一致，防火墙查不出破绽），
+        // 只在末尾补上 Safari 标记（WKWebView 默认 UA 不带，而 iPhone Safari 一定带）
+        let raw = webView.value(forKey: "userAgent") as? String ?? ""
+        webView.customUserAgent = raw.contains("Safari/") ? raw : raw + " Safari/604.1"
     }
 
     // MARK: - 导航回调（每次加载完成唤醒所有等待者）
