@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-14
@@ -37,13 +40,26 @@ jobs:
       - name: 打包 IPA
         run: |
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
+          # 版本号与 Release tag 对齐：1.0.<构建号>
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.${{ github.run_number }}" "$APP/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.${{ github.run_number }}" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$APP/Info.plist"
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -r QHMCourse.ipa Payload
 
-      - name: 上传 IPA
+      - name: 上传 IPA (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: QHMCourse.ipa
           path: QHMCourse.ipa
           retention-days: 30
+
+      - name: 发布 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" QHMCourse.ipa \
+            --title "民大课表 v1.0.${{ github.run_number }}" \
+            --notes "自动构建（commit ${{ github.sha }}）。未签名 IPA，用签名工具安装。"
