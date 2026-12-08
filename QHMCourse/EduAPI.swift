@@ -95,18 +95,24 @@ final class EduAPI {
         return html.contains("semesterCalendar")
     }
 
-    /// 发起登录流程并下载验证码；已登录返回 nil
-    func prepareCaptcha() async throws -> UIImage? {
+    /// 发起登录流程：跳到 CAS 登录页则备好 execution 返回 true；会话仍有效返回 false。
+    /// 不下载验证码——统一认证登录失败 3 次后才要求验证码，默认免验证码登录
+    func prepareLogin() async throws -> Bool {
         guard let url = URL(string: Self.base + "/eams/homeExt.action") else {
             throw EduAPIError.network("无效地址")
         }
         let (data, resp) = try await session.data(for: liveRequest(url))
         let html = String(data: data, encoding: .utf8) ?? ""
         guard let exec = firstMatch(html, pattern: #"name="execution" value="([^"]+)""#) else {
-            return nil  // 没跳登录页 => 会话仍有效
+            return false  // 没跳登录页 => 会话仍有效
         }
         execution = exec
         loginURL = resp.url?.absoluteString ?? ""
+        return true
+    }
+
+    /// 下载验证码图片（服务器明确要求验证码时才调用）
+    func fetchCaptcha() async throws -> UIImage {
         guard let capURL = URL(string: Self.cas + "/cas/captcha.jpg") else {
             throw EduAPIError.network("无效地址")
         }
@@ -120,7 +126,7 @@ final class EduAPI {
 
     /// 执行 CAS 登录。成功返回；失败抛错（错误信息取自页面提示）
     func login(username: String, password: String, captcha: String) async throws {
-        guard !execution.isEmpty else { throw EduAPIError.server("请先刷新验证码") }
+        guard !execution.isEmpty else { throw EduAPIError.server("登录页还没准备好，请稍候再试") }
 
         let form: [(String, String)] = [
             ("username", username),

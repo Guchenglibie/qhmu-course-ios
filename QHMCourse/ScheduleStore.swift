@@ -17,10 +17,10 @@ final class ScheduleStore: ObservableObject {
     @Published var selectedWeek: Int? = nil   // nil = 全部周
     @Published var schedule: Schedule?
     @Published var captchaImage: UIImage?
+    @Published var needsCaptcha = false   // 服务器要求验证码后才显示验证码框
     @Published var username: String = ""
     @Published var isLoggingIn = false
-
-    var loginFailedMessage: String?
+    @Published var loginFailedMessage: String?
 
     func bootstrap() async {
         phase = .loading
@@ -39,16 +39,23 @@ final class ScheduleStore: ObservableObject {
 
     // MARK: - 登录
 
-    func refreshCaptcha() async {
+    /// 进入登录页时备好 execution；会话其实还有效就直接进课表
+    func prepareLogin() async {
         errorMessage = nil
         do {
-            captchaImage = try await EduAPI.shared.prepareCaptcha()
-            if captchaImage == nil {
-                // 会话其实还有效
+            if try await EduAPI.shared.prepareLogin() == false {
                 try await loadSemesters()
                 try await loadSchedule(force: false)
                 phase = .ready
             }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshCaptcha() async {
+        do {
+            captchaImage = try await EduAPI.shared.fetchCaptcha()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -60,14 +67,18 @@ final class ScheduleStore: ObservableObject {
         defer { isLoggingIn = false }
         do {
             try await EduAPI.shared.login(username: username, password: password, captcha: captcha)
+            needsCaptcha = false
             try await loadSemesters()
             try await loadSchedule(force: true)
             phase = .ready
         } catch {
             loginFailedMessage = error.localizedDescription
-            // 验证码已失效，换一张
-            captchaImage = nil
-            await refreshCaptcha()
+            if error.localizedDescription.contains("验证码") {
+                // 失败次数到限，服务器开始要求验证码，这时才显示验证码框
+                needsCaptcha = true
+                captchaImage = nil
+                await refreshCaptcha()
+            }
         }
     }
 

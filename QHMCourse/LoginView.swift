@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 教务系统登录页（CAS：学号 + 密码 + 验证码）
+/// 教务系统登录页（CAS：学号 + 密码；验证码仅在服务器要求时出现）
 struct LoginView: View {
     @EnvironmentObject var store: ScheduleStore
     @State private var password = ""
@@ -37,9 +37,7 @@ struct LoginView: View {
             .navigationTitle("登录教务系统")
             .navigationBarTitleDisplayMode(.inline)
             .task {
-                if store.captchaImage == nil {
-                    await store.refreshCaptcha()
-                }
+                await store.prepareLogin()
             }
         }
         .navigationViewStyle(.stack)
@@ -76,6 +74,7 @@ struct LoginView: View {
                 .background(Color(.secondarySystemBackground))
                 .cornerRadius(10)
 
+            if store.needsCaptcha {
             HStack(spacing: 12) {
                 TextField("验证码", text: $captcha)
                     .keyboardType(.asciiCapable)
@@ -103,6 +102,7 @@ struct LoginView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("点击刷新验证码")
+            }
             }
         }
     }
@@ -135,7 +135,8 @@ struct LoginView: View {
     }
 
     private var canSubmit: Bool {
-        !store.username.isEmpty && !password.isEmpty && !captcha.isEmpty
+        !store.username.isEmpty && !password.isEmpty
+            && (!store.needsCaptcha || !captcha.isEmpty)
     }
 
     private func submit() {
