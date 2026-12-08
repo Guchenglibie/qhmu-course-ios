@@ -10,6 +10,9 @@ targets:
     type: application
     platform: iOS
     sources: [QHMCourse]
+    dependencies:
+      - target: QHMCourseWidget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course
@@ -25,3 +28,20 @@ targets:
           - UIInterfaceOrientationPortrait
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+  QHMCourseWidget:
+    type: app-extension
+    platform: iOS
+    sources: [QHMCourseWidget]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course.widget
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    info:
+      path: QHMCourseWidget/Info.plist
+      properties:
+        CFBundleDisplayName: 民大课表
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
