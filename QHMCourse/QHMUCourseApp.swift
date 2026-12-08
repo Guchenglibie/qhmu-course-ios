@@ -2,15 +2,14 @@ import SwiftUI
 
 @main
 struct QHMUCourseApp: App {
-    @StateObject private var store = ScheduleStore()
+    @StateObject private var store = Store()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
-                .task {
-                    await store.bootstrap()
-                }
+                .preferredColorScheme(.dark)
+                .task { await store.refresh() }
         }
     }
 }

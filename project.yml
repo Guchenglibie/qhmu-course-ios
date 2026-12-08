@@ -3,13 +3,17 @@ options:
   bundleIdPrefix: com.qhmu
   xcodeVersion: "15.0"
   deploymentTarget:
-    iOS: "15.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 targets:
   QHMCourse:
     type: application
     platform: iOS
-    sources: [QHMCourse]
+    sources:
+      - QHMCourse/QHMUCourseApp.swift
+      - QHMCourse/Models.swift
+      - QHMCourse/Store.swift
+      - QHMCourse/ContentView.swift
     dependencies:
       - target: QHMCourseWidget
         embed: true
@@ -38,7 +42,7 @@ targets:
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
         TARGETED_DEVICE_FAMILY: "1"
-        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     info:
       path: QHMCourseWidget/Info.plist
       properties:
